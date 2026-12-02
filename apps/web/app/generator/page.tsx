@@ -1,5 +1,6 @@
 import { GeneratorScaffold, Panel } from '@stixmagic/ui';
 import type { GeneratorStep } from '@stixmagic/ui';
+import Link from 'next/link';
 
 const steps: GeneratorStep[] = [
   {
@@ -33,6 +34,19 @@ const steps: GeneratorStep[] = [
 export default function GeneratorPage() {
   return (
     <div className="space-y-8 pb-10">
+      <Panel>
+        <h2 className="text-xl font-semibold text-text">Make a sticker on this device.</h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted">
+          The studio cuts the background, applies a style, previews every chat, and downloads a real export pack.
+        </p>
+        <Link
+          href="/studio"
+          className="mt-4 inline-flex rounded-full bg-accent-violet px-4 py-2 text-sm font-semibold text-background"
+        >
+          Open the studio
+        </Link>
+      </Panel>
+
       <Panel>
         <span className="inline-flex rounded-full border border-white/10 bg-panel-secondary px-4 py-1 text-xs font-medium text-accent-violet">
           Coming Soon
@@ -76,9 +90,8 @@ export default function GeneratorPage() {
       <Panel variant="secondary">
         <h2 className="text-xl font-semibold text-text">Pipeline integration boundary</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          The generator UI will consume a generation API exposed by the STIXMΛGIC bot pipeline. No asset generation
-          logic lives in this repository. This page is the scaffolded frontend waiting for that API boundary to be
-          established.
+          The studio already renders stickers in the browser. This page still waits on the bot pipeline for
+          server-side motion alphabets. Nothing here calls out to a generator until that API exists.
         </p>
       </Panel>
     </div>

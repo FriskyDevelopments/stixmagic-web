@@ -40,7 +40,7 @@ jobs:
         run: pnpm build
 
       - name: Test
-        run: pnpm --filter @stixmagic/api test
+        run: pnpm test
 
   e2e:
     runs-on: ubuntu-latest
