@@ -74,7 +74,7 @@ export default function ThreadPage() {
       window.localStorage.setItem('lore-thread-progress', String(window.scrollY));
       const visibleChapter = [...chapterCopy].reverse().find((chapter) => {
         const element = document.getElementById(chapter.id);
-        return element && element.getBoundingClientRect().top < window.innerHeight * 0.42;
+        return element && element.getBoundingClientRect().top < window.innerHeight * 0.62;
       });
       if (visibleChapter) setActiveChapter(visibleChapter.id);
     };
