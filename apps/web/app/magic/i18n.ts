@@ -11,6 +11,12 @@ export type Copy = {
   langLabel: string;
   apply: string;
   download: string;
+  exportPack: string;
+  copyObsUrl: string;
+  copyObsShort: string;
+  downloadZip: string;
+  viewEmbed: string;
+  heroNote: string;
   brandLine: string;
   eyebrow: string;
   heroA: string;
@@ -114,12 +120,18 @@ export const copy: Record<Lang, Copy> = {
     langLabel: 'Language',
     apply: 'Apply to my image ✦',
     download: 'Download ✦',
+    exportPack: 'Export pack ✦',
+    copyObsUrl: 'Copy OBS Browser Source URL',
+    copyObsShort: 'Copy OBS URL',
+    downloadZip: 'Download pack (.zip)',
+    viewEmbed: 'View embed code',
+    heroNote: 'Pick a style and the magic happens.',
     brandLine: 'Pick a style and the magic happens ✦',
     eyebrow: 'Living graphics for streamers',
     heroA: 'Make it here.',
     heroB: 'Have it',
     heroEm: 'everywhere.',
-    lede: 'Overlays, stickers, emotes and tickers that react to your chat, your voice and your subs. Make it once. It shows up on stream and in every chat you’re in.',
+    lede: 'Overlays, stickers, emotes and tickers that react on their own to your chat, your voice and your subs. Make it once. It shows up on stream and in every chat you’re in.',
     family: 'Stix Magic · a Frisky Dev product',
     groupReactions: 'Group reactions',
     howTitle: 'Image, edge, motion, ready',
@@ -215,6 +227,12 @@ export const copy: Record<Lang, Copy> = {
     langLabel: 'Idioma',
     apply: 'Aplicar a mi imagen ✦',
     download: 'Descargar ✦',
+    exportPack: 'Exportar pack ✦',
+    copyObsUrl: 'Copiar URL de OBS Browser Source',
+    copyObsShort: 'Copiar URL de OBS',
+    downloadZip: 'Descargar pack (.zip)',
+    viewEmbed: 'Ver código',
+    heroNote: 'Elige un estilo y la magia sucede.',
     brandLine: 'Elige un estilo y la magia sucede ✦',
     eyebrow: 'Gráficos vivos para quien transmite',
     heroA: 'Hazlo aquí.',

@@ -1,111 +1,75 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- blob URLs from the canvas pipeline */
 
-import { useState, type KeyboardEvent } from 'react';
-import type { MotionId } from './alchemy/motion';
+import type { MotionId, StageEvent } from './alchemy/motion';
 import type { Copy } from './i18n';
-
-const IDS = ['stream', 'emotes', 'discord', 'whatsapp', 'telegram', 'imessage'] as const;
-type SurfaceId = (typeof IDS)[number];
-
-const DETAIL: Record<SurfaceId, keyof Copy> = {
-  stream: 'surfaceStream',
-  emotes: 'surfaceEmote',
-  discord: 'surfaceDiscord',
-  whatsapp: 'surfaceWhatsapp',
-  telegram: 'surfaceTelegram',
-  imessage: 'surfaceImessage'
-};
+import { StreamStage } from './stage';
 
 export function PlatformSwitcher({
   text,
   url,
   motion,
-  readable
+  readable,
+  onFire
 }: {
   text: Copy;
   url: string | null;
   motion: MotionId;
   readable: boolean | null;
+  onFire?: (event: StageEvent) => void;
 }) {
-  const [selected, setSelected] = useState<SurfaceId>('stream');
-  const labels: Record<SurfaceId, string> = {
-    stream: text.stream,
-    emotes: text.emotes,
-    discord: text.discord,
-    whatsapp: text.whatsapp,
-    telegram: text.telegram,
-    imessage: text.imessage
-  };
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const index = IDS.indexOf(selected);
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      event.preventDefault();
-      setSelected(IDS[(index + 1) % IDS.length]);
-    }
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      setSelected(IDS[(index - 1 + IDS.length) % IDS.length]);
-    }
-  }
-
   return (
-    <div>
-      <div className="platform-grid" role="tablist" aria-label={text.everywhere} onKeyDown={onKeyDown}>
-        {IDS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            className="surface"
-            role="tab"
-            id={`surface-${id}`}
-            aria-selected={selected === id}
-            aria-controls="surface-detail"
-            tabIndex={selected === id ? 0 : -1}
-            onClick={() => setSelected(id)}
-          >
-            <p className="mono">{labels[id]}</p>
-            <SurfaceBody id={id} url={url} motion={motion} />
-          </button>
-        ))}
+    <section className="bento" id="platforms" aria-label={text.everywhere}>
+      <article className="bento-stream" id="reacts">
+        <p className="kicker">{text.stream}</p>
+        <StreamStage text={text} url={url} motion={motion} label={text.reactsTitle} onFire={onFire} />
+      </article>
+      <article className="bento-emotes">
+        <p className="kicker">{text.emotes}</p>
+        <div className="emote-chat">
+          <EmoteLine url={url} size={112} label="112" />
+          <EmoteLine url={url} size={56} label="56" />
+          <EmoteLine url={url} size={28} label="28 px" />
+        </div>
+        <p className="hint">{readable === false ? text.hardToRead : text.emoteNote}</p>
+      </article>
+      <div className="bento-chats">
+        <ChatCard name={text.discord} kind="discord" url={url} motion={motion} />
+        <ChatCard name={text.whatsapp} kind="wa" url={url} motion={motion} />
+        <ChatCard name={text.telegram} kind="tg" url={url} motion={motion} />
+        <ChatCard name={text.imessage} kind="im" url={url} motion={motion} />
       </div>
-      <div id="surface-detail" role="tabpanel" aria-labelledby={`surface-${selected}`}>
-        <p className="hint" style={{ marginTop: 12 }}>
-          {text[DETAIL[selected]]}
-        </p>
-        {selected === 'emotes' && readable !== null ? (
-          <p className="hint">{readable ? text.readable : text.hardToRead}</p>
-        ) : null}
-      </div>
+    </section>
+  );
+}
+
+function EmoteLine({ url, size, label }: { url: string | null; size: number; label: string }) {
+  return (
+    <div className="emote-line">
+      <span className="emote-name">chat</span>
+      {url ? <img src={url} alt="" width={size} height={size} /> : <span className="emote-hole" style={{ width: size, height: size }} />}
+      <span className="emote-size">{label}</span>
     </div>
   );
 }
 
-function SurfaceBody({ id, url, motion }: { id: SurfaceId; url: string | null; motion: MotionId }) {
-  if (!url) return <div className="surface-stage" />;
-  if (id === 'stream') {
-    return (
-      <div className="surface-stage">
-        <img className={`mini-sticker motion-${motion}`} src={url} alt="" />
-      </div>
-    );
-  }
-  if (id === 'emotes') {
-    return (
-      <div className="emote-row">
-        <img src={url} alt="" width={112} height={112} />
-        <img src={url} alt="" width={56} height={56} />
-        <img src={url} alt="28 px" width={28} height={28} />
-      </div>
-    );
-  }
-  const bubble = id === 'whatsapp' ? 'wa' : id === 'telegram' ? 'tg' : id === 'imessage' ? 'im' : '';
+function ChatCard({
+  name,
+  kind,
+  url,
+  motion
+}: {
+  name: string;
+  kind: string;
+  url: string | null;
+  motion: MotionId;
+}) {
   return (
-    <div className="bubble-row">
-      <div className={`bubble ${bubble}`}>
-        <img className={`motion-${motion}`} src={url} alt="" />
+    <article className={`chat-card chat-${kind}`}>
+      <p className="kicker">{name}</p>
+      <div className={`bubble bubble-${kind}`}>
+        {url ? <img className={`motion-${motion}`} src={url} alt="" /> : null}
       </div>
-    </div>
+    </article>
   );
 }

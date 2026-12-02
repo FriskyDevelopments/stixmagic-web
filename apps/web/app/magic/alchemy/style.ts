@@ -56,6 +56,20 @@ export function applyStyle(
   applyTint(pixels, params.tint, params.tintAmount);
 }
 
+/** 0 at the subject, rising by about 1 per pixel. Chamfer units are 3 per orthogonal step. */
+function pxDist(dist: number): number {
+  return dist / 3;
+}
+
+/** Soft rim. Fully covered through `radius`, then a 1.4px antialiased falloff. */
+function rimAlpha(dist: number, radius: number): number {
+  const d = pxDist(dist);
+  const feather = 1.4;
+  const t = (d - (radius - feather)) / (feather * 2);
+  const s = clamp(t, 0, 1);
+  return 1 - s * s * (3 - 2 * s);
+}
+
 function paintDieCut(
   source: Uint8ClampedArray,
   dest: Uint8ClampedArray,
@@ -66,35 +80,25 @@ function paintDieCut(
   glow: number,
   tint: string
 ) {
-  const stroke = outline * 3;
-  const glowLimit = stroke + Math.round((glow / 100) * 14) * 3;
   const [tr, tg, tb] = hexToRgb(tint);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const pixel = y * width + x;
-      const index = pixel * 4;
-      const alpha = source[index + 3];
-      if (alpha > 20) {
-        const shade = y < height * 0.42 ? 18 : 0;
-        dest[index] = Math.min(255, source[index] + shade);
-        dest[index + 1] = Math.min(255, source[index + 1] + shade);
-        dest[index + 2] = Math.min(255, source[index + 2] + shade);
-        dest[index + 3] = 255;
-      } else if (stroke > 0 && dist[pixel] <= stroke) {
-        dest[index] = 245;
-        dest[index + 1] = 247;
-        dest[index + 2] = 255;
-        dest[index + 3] = 255;
-      } else if (glow > 0 && dist[pixel] <= glowLimit && glowLimit > stroke) {
-        const fall = 1 - (dist[pixel] - stroke) / (glowLimit - stroke);
-        dest[index] = tr;
-        dest[index + 1] = tg;
-        dest[index + 2] = tb;
-        dest[index + 3] = Math.round(Math.max(0, fall) * 150 * (glow / 100));
-      } else {
-        dest[index + 3] = 0;
-      }
+  const glowReach = outline + (glow / 100) * 16;
+  for (let i = 0; i < width * height; i += 1) {
+    const index = i * 4;
+    const ink = source[index + 3] / 255;
+    const cover = outline > 0 ? rimAlpha(dist[i], outline) : ink > 0.04 ? 1 : 0;
+    const glowA = glow > 0 ? rimAlpha(dist[i], glowReach) * (glow / 100) * 0.55 : 0;
+    const aInk = ink;
+    const aWhite = cover * (1 - aInk);
+    const aGlow = glowA * (1 - Math.max(aInk, cover));
+    const outA = aInk + aWhite + aGlow;
+    if (outA <= 0.004) {
+      dest[index + 3] = 0;
+      continue;
     }
+    dest[index] = Math.round((source[index] * aInk + 248 * aWhite + tr * aGlow) / outA);
+    dest[index + 1] = Math.round((source[index + 1] * aInk + 248 * aWhite + tg * aGlow) / outA);
+    dest[index + 2] = Math.round((source[index + 2] * aInk + 252 * aWhite + tb * aGlow) / outA);
+    dest[index + 3] = Math.round(Math.min(1, outA) * 255);
   }
 }
 
@@ -107,34 +111,26 @@ function paintNeon(
   outline: number,
   glow: number
 ) {
-  const stroke = Math.max(outline, 0) * 3;
-  const glowLimit = stroke + Math.round((glow / 100) * 18) * 3;
+  const reach = Math.max(outline, 1.5) + (glow / 100) * 18;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const pixel = y * width + x;
       const index = pixel * 4;
-      const alpha = source[index + 3];
+      const ink = source[index + 3] / 255;
       const tone = (x / width + (1 - y / height)) / 2;
       const [cr, cg, cb] = brandGradient(tone);
-      if (alpha > 20) {
-        dest[index] = Math.round(source[index] * 0.86);
-        dest[index + 1] = Math.round(source[index + 1] * 0.86);
-        dest[index + 2] = Math.round(source[index + 2] * 0.9);
-        dest[index + 3] = 255;
-      } else if (stroke > 0 && dist[pixel] <= stroke) {
-        dest[index] = cr;
-        dest[index + 1] = cg;
-        dest[index + 2] = cb;
-        dest[index + 3] = 255;
-      } else if (glow > 0 && dist[pixel] <= glowLimit && glowLimit > stroke) {
-        const fall = 1 - (dist[pixel] - stroke) / (glowLimit - stroke);
-        dest[index] = cr;
-        dest[index + 1] = cg;
-        dest[index + 2] = cb;
-        dest[index + 3] = Math.round(Math.max(0, fall) * 210 * (glow / 100));
-      } else {
+      const fringe = rimAlpha(dist[pixel], reach) * (0.35 + (glow / 100) * 0.65);
+      const aInk = ink;
+      const aFringe = fringe * (1 - aInk);
+      const outA = aInk + aFringe;
+      if (outA <= 0.004) {
         dest[index + 3] = 0;
+        continue;
       }
+      dest[index] = Math.round((source[index] * 0.9 * aInk + cr * aFringe) / outA);
+      dest[index + 1] = Math.round((source[index + 1] * 0.9 * aInk + cg * aFringe) / outA);
+      dest[index + 2] = Math.round((source[index + 2] * 0.92 * aInk + cb * aFringe) / outA);
+      dest[index + 3] = Math.round(Math.min(1, outA) * 255);
     }
   }
 }
@@ -147,32 +143,30 @@ function paintHolo(
   dist: Uint16Array,
   outline: number
 ) {
-  const stroke = outline * 3;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const pixel = y * width + x;
       const index = pixel * 4;
-      const alpha = source[index + 3];
-      if (alpha > 20) {
-        const tone = (x * 0.72 + y * 0.28) / width;
-        const [fr, fg, fb] = brandGradient(tone % 1);
-        const band = Math.abs(((x - y) % 40 + 40) % 40 - 10) < 5;
-        const foil = band ? 0.78 : 0.58;
-        dest[index] = Math.round(source[index] * (1 - foil) + fr * foil + (band ? 40 : 0));
-        dest[index + 1] = Math.round(source[index + 1] * (1 - foil) + fg * foil + (band ? 40 : 0));
-        dest[index + 2] = Math.round(source[index + 2] * (1 - foil) + fb * foil + (band ? 30 : 0));
-        dest[index] = Math.min(255, dest[index]);
-        dest[index + 1] = Math.min(255, dest[index + 1]);
-        dest[index + 2] = Math.min(255, dest[index + 2]);
-        dest[index + 3] = 255;
-      } else if (stroke > 0 && dist[pixel] <= stroke) {
-        dest[index] = 245;
-        dest[index + 1] = 247;
-        dest[index + 2] = 255;
-        dest[index + 3] = 230;
-      } else {
+      const ink = source[index + 3] / 255;
+      const tone = (x * 0.72 + y * 0.28) / width;
+      const [fr, fg, fb] = brandGradient(tone % 1);
+      const band = Math.abs(((x - y) % 40 + 40) % 40 - 10) < 5;
+      const foil = band ? 0.78 : 0.58;
+      const cover = rimAlpha(dist[pixel], Math.max(outline, 1.25));
+      const aInk = ink;
+      const aEdge = cover * (1 - aInk) * 0.9;
+      const outA = aInk + aEdge;
+      if (outA <= 0.004) {
         dest[index + 3] = 0;
+        continue;
       }
+      const sr = Math.min(255, Math.round(source[index] * (1 - foil) + fr * foil + (band ? 40 : 0)));
+      const sg = Math.min(255, Math.round(source[index + 1] * (1 - foil) + fg * foil + (band ? 40 : 0)));
+      const sb = Math.min(255, Math.round(source[index + 2] * (1 - foil) + fb * foil + (band ? 30 : 0)));
+      dest[index] = Math.round((sr * aInk + 248 * aEdge) / outA);
+      dest[index + 1] = Math.round((sg * aInk + 248 * aEdge) / outA);
+      dest[index + 2] = Math.round((sb * aInk + 252 * aEdge) / outA);
+      dest[index + 3] = Math.round(Math.min(1, outA) * 255);
     }
   }
 }
@@ -185,32 +179,22 @@ function paintMatte(
   dist: Uint16Array,
   outline: number
 ) {
-  const outer = outline * 3;
-  const inner = Math.min(outer, 9);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const pixel = y * width + x;
-      const index = pixel * 4;
-      const alpha = source[index + 3];
-      if (alpha > 24) {
-        dest[index] = quantize(source[index], 48);
-        dest[index + 1] = quantize(source[index + 1], 48);
-        dest[index + 2] = quantize(source[index + 2], 48);
-        dest[index + 3] = 255;
-      } else if (inner > 0 && dist[pixel] <= inner) {
-        dest[index] = 245;
-        dest[index + 1] = 247;
-        dest[index + 2] = 255;
-        dest[index + 3] = 255;
-      } else if (outer > 0 && dist[pixel] <= outer) {
-        dest[index] = 12;
-        dest[index + 1] = 14;
-        dest[index + 2] = 24;
-        dest[index + 3] = 255;
-      } else {
-        dest[index + 3] = 0;
-      }
+  const outer = Math.max(outline, 2);
+  const inner = Math.min(outer, 3.2);
+  for (let i = 0; i < width * height; i += 1) {
+    const index = i * 4;
+    const ink = source[index + 3] / 255;
+    const white = rimAlpha(dist[i], inner) * (1 - ink);
+    const dark = rimAlpha(dist[i], outer) * (1 - Math.max(ink, white));
+    const outA = ink + white + dark;
+    if (outA <= 0.004) {
+      dest[index + 3] = 0;
+      continue;
     }
+    dest[index] = Math.round((quantize(source[index], 48) * ink + 248 * white + 16 * dark) / outA);
+    dest[index + 1] = Math.round((quantize(source[index + 1], 48) * ink + 248 * white + 16 * dark) / outA);
+    dest[index + 2] = Math.round((quantize(source[index + 2], 48) * ink + 252 * white + 22 * dark) / outA);
+    dest[index + 3] = Math.round(Math.min(1, outA) * 255);
   }
 }
 

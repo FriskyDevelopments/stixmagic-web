@@ -89,18 +89,21 @@ export function Landing() {
             <Link className="btn-primary" href="/studio">
               {text.apply}
             </Link>
-            <p className="brand-line">{text.brandLine}</p>
+            <p className="brand-line">{text.heroNote}</p>
           </div>
         </div>
         <div className="orb" aria-hidden="true">
+          <div className="orb-aura" />
           <div className="orb-ring" />
           <div className="orb-mark">
             <Image src="/brand/icon-keyed.png" alt="" fill priority sizes="520px" />
           </div>
-          <div className="wand-shimmer" />
-          <span className="spark" style={{ top: '16%', right: '18%' }} />
-          <span className="spark b" style={{ bottom: '20%', left: '12%' }} />
-          <span className="spark c" style={{ top: '28%', left: '8%' }} />
+          <span className="spark" style={{ top: '8%', right: '18%' }} />
+          <span className="spark b" style={{ top: '22%', right: '6%' }} />
+          <span className="spark c" style={{ bottom: '18%', right: '14%' }} />
+          <span className="spark" style={{ bottom: '12%', left: '16%' }} />
+          <span className="spark b" style={{ top: '30%', left: '8%' }} />
+          <span className="spark c" style={{ top: '14%', left: '22%' }} />
         </div>
       </section>
 

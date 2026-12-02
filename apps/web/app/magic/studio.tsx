@@ -12,7 +12,6 @@ import { defaultBaseUrl, probeSky, publishStix, type BridgeMode } from './bridge
 import { takePendingFile } from './handoff';
 import { STYLE_COPY } from './i18n';
 import { PlatformSwitcher } from './platforms';
-import { StreamStage } from './stage';
 import { useLang } from './use-lang';
 
 const BRIDGE_KEY = 'stix-constellations-base';
@@ -221,34 +220,10 @@ export function Studio() {
           if (file) void adoptFile(file);
         }}
       >
-        <div className="controls">
-          <section className={`panel drop ${dragOver ? 'is-hot' : ''}`}>
-            <strong>{text.dropTitle}</strong>
-            <p className="hint">{text.dropHint}</p>
-            <div className="actions">
-              <label className="btn-ghost" htmlFor="sticker-file">
-                {text.chooseImage}
-              </label>
-              <input
-                id="sticker-file"
-                className="sr-only"
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void adoptFile(file);
-                  event.target.value = '';
-                }}
-              />
-            </div>
-            <p className="hint" style={{ marginTop: 12 }}>
-              {text.consent}
-            </p>
-          </section>
-
-          <section className="panel">
+        <div className={`controls-panel ${dragOver ? 'is-hot' : ''}`}>
+          <div>
             <h2>{text.samples}</h2>
-            <div className="choice-row" role="radiogroup" aria-label={text.samples}>
+            <div className="sample-grid" role="radiogroup" aria-label={text.samples}>
               {SAMPLES.map((item) => (
                 <button
                   key={item.id}
@@ -263,9 +238,8 @@ export function Studio() {
                 </button>
               ))}
             </div>
-          </section>
-
-          <section className="panel">
+          </div>
+          <div className="split">
             <h2>{text.styles}</h2>
             <div className="style-picks" role="radiogroup" aria-label={text.styles}>
               {STYLES.map((item) => (
@@ -276,13 +250,22 @@ export function Studio() {
                   aria-checked={style === item.id}
                   onClick={() => chooseStyle(item.id)}
                 >
+                  <span className={`swatch swatch-${item.id}`} aria-hidden="true" />
                   {item.name}
                 </button>
               ))}
             </div>
-            <p className="hint" style={{ marginTop: 8 }}>
-              {STYLE_COPY[lang][style]}
-            </p>
+            <p className="hint">{STYLE_COPY[lang][style]}</p>
+          </div>
+          <div className="split">
+            <h2>{text.motion}</h2>
+            <div className="motion-row" role="radiogroup" aria-label={text.motion}>
+              {MOTIONS.map((item) => (
+                <button key={item.id} type="button" role="radio" aria-checked={motion === item.id} onClick={() => setMotion(item.id)}>
+                  {item.name}
+                </button>
+              ))}
+            </div>
             <label className="field">
               {style === 'pixel' ? text.chunk : text.outline}
               <input type="range" min={0} max={18} value={outline} onChange={(event) => setOutline(Number(event.target.value))} />
@@ -299,6 +282,8 @@ export function Studio() {
               {text.tintAmount}
               <input type="range" min={0} max={100} value={tintAmount} onChange={(event) => setTintAmount(Number(event.target.value))} />
             </label>
+          </div>
+          <div className="split">
             <label className="field">
               {text.caption}
               <input
@@ -318,23 +303,31 @@ export function Studio() {
                 </span>
               </span>
             </label>
-          </section>
-
-          <section className="panel">
-            <h2>{text.motion}</h2>
-            <div className="motion-row" role="radiogroup" aria-label={text.motion}>
-              {MOTIONS.map((item) => (
-                <button key={item.id} type="button" role="radio" aria-checked={motion === item.id} onClick={() => setMotion(item.id)}>
-                  {item.name}
-                </button>
-              ))}
+            <div className="drop-inline">
+              <strong>{text.dropTitle}</strong>
+              <p className="hint">{text.dropHint}</p>
+              <label className="btn-ghost" htmlFor="sticker-file">
+                {text.chooseImage}
+              </label>
+              <input
+                id="sticker-file"
+                className="sr-only"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void adoptFile(file);
+                  event.target.value = '';
+                }}
+              />
+              <p className="hint">{text.consent}</p>
             </div>
-          </section>
+          </div>
         </div>
 
         <div className="studio-main">
-          <section className="panel preview-card">
-            <div className="preview-frame checker">
+          <section className="preview-card">
+            <div className={`preview-stage ${style === 'pixel' ? 'is-pixel' : ''}`}>
               {url ? (
                 <img
                   className={`sticker motion-${motion}`}
@@ -345,41 +338,42 @@ export function Studio() {
               ) : (
                 <p>{text.gettingReady}</p>
               )}
+              <div className="stage-dock">
+                <button type="button" className="btn-primary" onClick={() => void onDownload()} disabled={!url}>
+                  {text.exportPack}
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => void onCopy()} disabled={!url}>
+                  {text.copyObsShort}
+                </button>
+              </div>
             </div>
-            <div className="actions">
-              <button type="button" className="btn-primary" onClick={() => void onDownload()} disabled={!url}>
-                {text.download}
+            <div className="delivery">
+              <button type="button" className="btn-primary" onClick={() => void onCopy()} disabled={!url}>
+                {text.copyObsUrl}
               </button>
-              <button type="button" className="btn-ghost" onClick={() => void onSingle('png')} disabled={!url}>
-                {text.png}
+              <button type="button" className="btn-ghost" onClick={() => void onDownload()} disabled={!url}>
+                {text.downloadZip}
               </button>
-              <button type="button" className="btn-ghost" onClick={() => void onSingle('webp')} disabled={!url}>
-                {text.webp}
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => void onCopy()} disabled={!url}>
-                {text.copyObs}
-              </button>
+              <details className="embed">
+                <summary>{text.viewEmbed}</summary>
+                <textarea id="obs-snippet" className="snippet" readOnly value={snippet} />
+                <div className="actions">
+                  <button type="button" className="btn-ghost" onClick={() => void onSingle('png')} disabled={!url}>
+                    {text.png}
+                  </button>
+                  <button type="button" className="btn-ghost" onClick={() => void onSingle('webp')} disabled={!url}>
+                    {text.webp}
+                  </button>
+                </div>
+              </details>
             </div>
             <p id="alchemy-status" role="status">
               {status}
             </p>
             {readable !== null ? <p className="hint">{readable ? text.readable : text.hardToRead}</p> : null}
-            <label className="field" htmlFor="obs-snippet">
-              OBS
-            </label>
-            <textarea id="obs-snippet" className="snippet" readOnly value={snippet} />
           </section>
 
-          <section className="panel" id="platforms" style={{ marginTop: 16 }}>
-            <h2>{text.everywhere}</h2>
-            <PlatformSwitcher text={text} url={url} motion={motion} readable={readable} />
-          </section>
-
-          <section className="panel" id="reacts" style={{ marginTop: 16 }}>
-            <h2>{text.reactsTitle}</h2>
-            <p className="hint">{text.reactsLede}</p>
-            <StreamStage text={text} url={url} motion={motion} label={text.reactsTitle} onFire={onFire} />
-          </section>
+          <PlatformSwitcher text={text} url={url} motion={motion} readable={readable} onFire={onFire} />
 
           <section className="panel" style={{ marginTop: 16 }}>
             <h2>{text.bridgeTitle}</h2>

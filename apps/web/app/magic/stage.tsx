@@ -52,7 +52,8 @@ export function StreamStage({
 
   return (
     <div className="stage">
-      <div className="stage-frame">
+      <div className="stage-frame stream-mock">
+        <div className="cam-safe" aria-hidden="true" />
         {level > 0 ? (
           <div className="meter" aria-hidden="true">
             {Array.from({ length: 8 }, (_, index) => (
@@ -65,14 +66,16 @@ export function StreamStage({
             <span key={`${item}-${index}`}>{item}</span>
           ))}
         </div>
-        {url ? (
-          <img
-            key={burst}
-            className={`stage-sticker motion-${motion} ${burst ? 'burst' : ''}`}
-            src={url}
-            alt=""
-          />
-        ) : null}
+        <div className="cam-frame">
+          {url ? (
+            <img
+              key={burst}
+              className={`stage-sticker motion-${motion} ${burst ? 'burst' : ''}`}
+              src={url}
+              alt=""
+            />
+          ) : null}
+        </div>
         <p className="ticker" role="status">
           {line}
         </p>

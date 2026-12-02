@@ -64,9 +64,11 @@ describe('style pipeline', () => {
     const center = (16 * 32 + 16) * 4;
     assert.equal(pixels[center], 220);
     assert.equal(pixels[center + 3], 255);
-    const outside = (16 * 32 + 10) * 4;
-    assert.ok(pixels[outside + 3] > 200);
-    assert.ok(pixels[outside] > 200);
+    const outside = (16 * 32 + 11) * 4;
+    assert.ok(pixels[outside + 3] > 180);
+    assert.ok(pixels[outside] > 180);
+    const fade = (16 * 32 + 8) * 4;
+    assert.ok(pixels[fade + 3] < pixels[outside + 3]);
   });
 
   it('pixel style makes a cell share one color', () => {
@@ -205,6 +207,8 @@ describe('copy', () => {
     assert.equal(blob.includes('lambda'), false);
     assert.match(copy.en.brandLine, /Pick a style and the magic happens ✦/);
     assert.match(copy.es.brandLine, /Elige un estilo y la magia sucede ✦/);
+    assert.equal(copy.en.heroNote, 'Pick a style and the magic happens.');
+    assert.equal(copy.en.heroNote.includes('✦'), false);
     assert.match(copy.en.apply, /Apply to my image ✦/);
     assert.match(copy.es.apply, /Aplicar a mi imagen ✦/);
   });
